@@ -19,6 +19,11 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import sf.bridge.SFBridge;
+import sf.bridge.anim.SfAnimController;
+import sf.bridge.anim.SfAnimData;
+import sf.bridge.anim.SfAnimMachine;
+import sf.bridge.anim.SfAnimState;
+import sf.bridge.anim.SfAnimated;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -40,7 +45,7 @@ import java.util.List;
  *
  * 阶段切换时向附近玩家播报；模型走 GeckoLib geo（简化低模）。
  */
-public class RuinGuardianEntity extends Monster implements GeoEntity {
+public class RuinGuardianEntity extends Monster implements GeoEntity, SfAnimated {
 
     /** 进入阶段 2 的血量比例阈值。 */
     private static final double RATIO_PHASE_2 = 0.60D;
@@ -58,6 +63,10 @@ public class RuinGuardianEntity extends Monster implements GeoEntity {
     private static final float AOE_DAMAGE = 4.0F;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** 动作状态机。 */
+    private final SfAnimMachine anim = new SfAnimMachine(this);
+    /** 专属技 A/B 交替计数。 */
+    private int skillFlip;
 
     /** 当前阶段 1–3（瞬态，重生后按血量重算）。 */
     private int phase = 1;
@@ -70,8 +79,19 @@ public class RuinGuardianEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        registrar.add(new AnimationController<>(this, "ruin_guardian_controller",
-                state -> PlayState.CONTINUE));
+        registrar.add(new SfAnimController(this, this.anim));
+    }
+
+    @Override
+    public SfAnimMachine sfAnim() {
+        return this.anim;
+    }
+
+    /** 动作同步字段：召唤 / 范围技需要跨端播放。 */
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        SfAnimData.define(builder);
     }
 
     @Override
@@ -97,6 +117,7 @@ public class RuinGuardianEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        this.anim.tick();
         if (this.level().isClientSide) {
             return;
         }
@@ -113,6 +134,8 @@ public class RuinGuardianEntity extends Monster implements GeoEntity {
             this.phase = newPhase;
             this.summonCooldown = SUMMON_COOLDOWN;
             this.aoeCooldown = AOE_COOLDOWN;
+            this.skillFlip++;
+            this.sfPlay(this.skillFlip % 2 == 1 ? SfAnimState.SKILL_A : SfAnimState.SKILL_B);
             broadcast(switch (newPhase) {
                 case 3 -> "遗迹守卫全力反扑！（最终阶段）";
                 case 2 -> "遗迹守卫被激怒了！（第二阶段）";
@@ -145,6 +168,7 @@ public class RuinGuardianEntity extends Monster implements GeoEntity {
                 this.random.nextInt(5) - 2, 0, this.random.nextInt(5) - 2);
         SFEntities.BANDIT_TYPE.spawn(serverLevel, spawn, MobSpawnType.MOB_SUMMONED);
         this.summonCooldown = SUMMON_COOLDOWN;
+        this.sfPlay(SfAnimState.SUMMON);
     }
 
     /** 阶段 3：周期对半径内玩家造成范围伤害。 */
@@ -152,6 +176,7 @@ public class RuinGuardianEntity extends Monster implements GeoEntity {
         if (this.aoeCooldown > 0) {
             return;
         }
+        this.sfPlay(SfAnimState.PULSE);
         AABB box = this.getBoundingBox().inflate(AOE_RADIUS);
         List<Player> players = this.level().getEntitiesOfClass(Player.class, box);
         for (Player player : players) {

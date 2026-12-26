@@ -1,0 +1,79 @@
+{
+ "emote": {
+  "name": "cast",
+  "author": "SkyFrontier",
+  "description": "SkyFrontier player animation",
+  "beginTick": 0,
+  "endTick": 16,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "torso": {
+     "pitch": 0.0
+    },
+    "rightArm": {
+     "pitch": 0.0
+    },
+    "leftArm": {
+     "pitch": 0.0
+    }
+   },
+   {
+    "tick": 6,
+    "easing": "linear",
+    "torso": {
+     "pitch": -8.0
+    },
+    "rightArm": {
+     "pitch": -116.0,
+     "roll": 18.0
+    },
+    "leftArm": {
+     "pitch": -116.0,
+     "roll": -18.0
+    },
+    "head": {
+     "pitch": -14.0
+    }
+   },
+   {
+    "tick": 10,
+    "easing": "linear",
+    "torso": {
+     "pitch": -4.0
+    },
+    "rightArm": {
+     "pitch": -100.0,
+     "roll": 14.0
+    },
+    "leftArm": {
+     "pitch": -100.0,
+     "roll": -14.0
+    },
+    "head": {
+     "pitch": -10.0
+    }
+   },
+   {
+    "tick": 16,
+    "easing": "linear",
+    "torso": {
+     "pitch": 0.0
+    },
+    "rightArm": {
+     "pitch": -30.0
+    },
+    "leftArm": {
+     "pitch": -30.0
+    },
+    "head": {
+     "pitch": 0.0
+    }
+   }
+  ]
+ }
+}

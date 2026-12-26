@@ -2,6 +2,7 @@ package sf.bridge.client.model;
 
 import net.minecraft.resources.ResourceLocation;
 import sf.bridge.SFBridge;
+import sf.bridge.client.SfAnimVariants;
 import sf.bridge.entity.boss.SfBossEntity;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 
@@ -28,8 +29,13 @@ public class BossModel extends DefaultedEntityGeoModel<SfBossEntity> {
                 ResourceLocation.fromNamespaceAndPath(SFBridge.MODID, animatable.profile().id()));
     }
 
+    /**
+     * 每位守护者一套动画文件：{@code animations/entity/<id>.animation.json}，
+     * 骨架名一致，但专属技（skill_a / skill_b）与武器动作各不相同。
+     */
     @Override
     public ResourceLocation getAnimationResource(SfBossEntity animatable) {
-        return buildFormattedAnimationPath(ANIM_ROOT);
+        return buildFormattedAnimationPath(ResourceLocation.fromNamespaceAndPath(
+                SFBridge.MODID, animatable.profile().id() + SfAnimVariants.suffix()));
     }
 }

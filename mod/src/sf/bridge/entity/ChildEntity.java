@@ -20,7 +20,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.syncher.SynchedEntityData;
 import sf.bridge.SFBridge;
+import sf.bridge.anim.SfAnimController;
+import sf.bridge.anim.SfAnimData;
+import sf.bridge.anim.SfAnimMachine;
+import sf.bridge.anim.SfAnimState;
+import sf.bridge.anim.SfAnimated;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -44,7 +50,7 @@ import java.util.function.Predicate;
  * 主人 UUID 与等级写入实体持久化数据（随存档保留）；瞬态缓存玩家引用，重进世界后按 UUID 恢复。
  * 模型走 GeckoLib geo，不套用原版村民 / 僵尸模型。
  */
-public class ChildEntity extends PathfinderMob implements GeoEntity {
+public class ChildEntity extends PathfinderMob implements GeoEntity, SfAnimated {
 
     /** 持久化数据 key：主人 UUID。 */
     private static final String TAG_OWNER = "sf_owner";
@@ -57,6 +63,8 @@ public class ChildEntity extends PathfinderMob implements GeoEntity {
     private transient Player cachedOwner;
     /** GeckoLib 动画实例缓存。 */
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** 动作状态机。 */
+    private final SfAnimMachine anim = new SfAnimMachine(this);
 
     public ChildEntity(EntityType<? extends ChildEntity> type, Level level) {
         super(type, level);
@@ -64,8 +72,32 @@ public class ChildEntity extends PathfinderMob implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        registrar.add(new AnimationController<>(this, "child_controller",
-                state -> PlayState.CONTINUE));
+        registrar.add(new SfAnimController(this, this.anim));
+    }
+
+    @Override
+    public SfAnimMachine sfAnim() {
+        return this.anim;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        SfAnimData.define(builder);
+    }
+
+    /**
+     * 夜间原地休息：站着不动时切到坐姿动作，白天恢复。
+     * 服务端与客户端都用世界时间判定，保证两边表现一致。
+     */
+    @Override
+    public SfAnimState sfBaseOverride() {
+        long time = this.level().getDayTime() % 24000L;
+        boolean night = time >= 12000L && time < 24000L;
+        if (night && this.getDeltaMovement().horizontalDistanceSqr() < 5.0E-4D) {
+            return SfAnimState.SIT;
+        }
+        return null;
     }
 
     @Override
@@ -103,6 +135,8 @@ public class ChildEntity extends PathfinderMob implements GeoEntity {
         this.getPersistentData().putUUID(TAG_OWNER, owner.getUUID());
         this.getPersistentData().putInt(TAG_LEVEL, level);
         this.cachedOwner = owner;
+        // 被招募：挥手示意，服务端同步到所有客户端
+        this.sfPlay(SfAnimState.WAVE);
     }
 
     /** 解析当前主人；服务端生效，客户端返回 null。 */
@@ -157,6 +191,7 @@ public class ChildEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        this.anim.tick();
         if (this.level().isClientSide) {
             return;
         }

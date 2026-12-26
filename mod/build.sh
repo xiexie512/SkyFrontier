@@ -39,7 +39,7 @@ while IFS= read -r j; do
   esac
   CP="$CP:$j"
 done < <(find "$BASE/meta/libraries" -name "*.jar")
-while IFS= read -r j; do CP="$CP:$j"; done < <(find "$INSTANCE/mods" -maxdepth 1 \( -iname "terrablender*.jar" -o -iname "geckolib*.jar" \))
+while IFS= read -r j; do CP="$CP:$j"; done < <(find "$INSTANCE/mods" -maxdepth 1 \( -iname "terrablender*.jar" -o -iname "geckolib*.jar" -o -iname "player-animation*.jar" \))
 
 echo "[1/4] 编译 Java 源码..."
 "$JH/bin/javac" -proc:none -encoding UTF-8 --release 21 -cp "$CP" \

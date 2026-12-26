@@ -17,9 +17,15 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import sf.bridge.SFBridge;
+import sf.bridge.anim.SfAnimController;
+import sf.bridge.anim.SfAnimData;
+import sf.bridge.anim.SfAnimMachine;
+import sf.bridge.anim.SfAnimState;
+import sf.bridge.anim.SfAnimated;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -39,12 +45,16 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *
  * <p>阶段切换向附近玩家播报，并带上守护者称号，方便玩家在剧情里对上人。</p>
  */
-public class SfBossEntity extends Monster implements GeoEntity {
+public class SfBossEntity extends Monster implements GeoEntity, SfAnimated {
 
     private static final int SUMMON_COOLDOWN = 200;
     private static final int AOE_COOLDOWN = 100;
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** 动作状态机（模型动作，与战斗数值解耦）。 */
+    private final SfAnimMachine anim = new SfAnimMachine(this);
+    /** 专属技 A/B 交替计数。 */
+    private int skillFlip;
 
     private int phase = 1;
     private int summonCooldown;
@@ -61,7 +71,19 @@ public class SfBossEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        registrar.add(new AnimationController<>(this, "sf_boss_controller", state -> PlayState.CONTINUE));
+        registrar.add(new SfAnimController(this, this.anim));
+    }
+
+    @Override
+    public SfAnimMachine sfAnim() {
+        return this.anim;
+    }
+
+    /** 动作同步字段：召唤 / 范围脉冲 / 专属技需要跨端播放。 */
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        SfAnimData.define(builder);
     }
 
     @Override
@@ -86,6 +108,7 @@ public class SfBossEntity extends Monster implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        this.anim.tick();
         if (this.level().isClientSide) {
             return;
         }
@@ -108,6 +131,9 @@ public class SfBossEntity extends Monster implements GeoEntity {
                 case 2 -> profile.zh() + "退了一步，又叫来了人。";
                 default -> profile.zh() + "站了起来。";
             });
+            // 阶段切换：专属技 A/B 交替，给战斗一个明确的动作信号
+            this.skillFlip++;
+            this.sfPlay(this.skillFlip % 2 == 1 ? SfAnimState.SKILL_A : SfAnimState.SKILL_B);
         }
 
         if (this.phase >= 2 && this.summonCooldown <= 0) {
@@ -148,6 +174,8 @@ public class SfBossEntity extends Monster implements GeoEntity {
                 mob.setTarget(this.getTarget());
             }
             level.addFreshEntity(mob);
+            // 召唤动作：前摇期间就把手抬起来，客户端同步播放
+            this.sfPlay(SfAnimState.SUMMON);
         }
     }
 
@@ -155,6 +183,7 @@ public class SfBossEntity extends Monster implements GeoEntity {
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
+        this.sfPlay(SfAnimState.PULSE);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
                 new AABB(this.blockPosition()).inflate(profile.aoeRadius()))) {
             player.hurt(this.damageSources().mobAttack(this), profile.aoeDamage());

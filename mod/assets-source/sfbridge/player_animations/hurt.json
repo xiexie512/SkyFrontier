@@ -1,0 +1,80 @@
+{
+ "emote": {
+  "name": "hurt",
+  "author": "SkyFrontier",
+  "description": "SkyFrontier player animation",
+  "beginTick": 0,
+  "endTick": 7,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "linear",
+    "torso": {
+     "pitch": 0.0
+    },
+    "head": {
+     "pitch": 0.0
+    },
+    "rightArm": {
+     "pitch": 0.0
+    },
+    "leftArm": {
+     "pitch": 0.0
+    }
+   },
+   {
+    "tick": 2,
+    "easing": "linear",
+    "torso": {
+     "pitch": -14.0
+    },
+    "head": {
+     "pitch": -18.0
+    },
+    "rightArm": {
+     "pitch": -26.0,
+     "roll": 14.0
+    },
+    "leftArm": {
+     "pitch": -26.0,
+     "roll": -14.0
+    }
+   },
+   {
+    "tick": 5,
+    "easing": "linear",
+    "torso": {
+     "pitch": -6.0
+    },
+    "head": {
+     "pitch": -8.0
+    },
+    "rightArm": {
+     "pitch": -12.0
+    },
+    "leftArm": {
+     "pitch": -12.0
+    }
+   },
+   {
+    "tick": 7,
+    "easing": "linear",
+    "torso": {
+     "pitch": 0.0
+    },
+    "head": {
+     "pitch": 0.0
+    },
+    "rightArm": {
+     "pitch": 0.0
+    },
+    "leftArm": {
+     "pitch": 0.0
+    }
+   }
+  ]
+ }
+}

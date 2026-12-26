@@ -17,7 +17,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.network.syncher.SynchedEntityData;
 import sf.bridge.SFBridge;
+import sf.bridge.anim.SfAnimController;
+import sf.bridge.anim.SfAnimData;
+import sf.bridge.anim.SfAnimMachine;
+import sf.bridge.anim.SfAnimated;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -33,9 +38,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *  - 白天：巡逻游荡，不主动寻敌；被玩家攻击后仍会反击（受击目标全天保留）；
  *  - 夜晚：主动追击并近战攻击玩家。
  */
-public class BanditEntity extends Monster implements GeoEntity {
+public class BanditEntity extends Monster implements GeoEntity, SfAnimated {
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    /** 动作状态机。 */
+    private final SfAnimMachine anim = new SfAnimMachine(this);
 
     public BanditEntity(EntityType<? extends BanditEntity> type, Level level) {
         super(type, level);
@@ -43,8 +50,24 @@ public class BanditEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar registrar) {
-        registrar.add(new AnimationController<>(this, "bandit_controller",
-                state -> PlayState.CONTINUE));
+        registrar.add(new SfAnimController(this, this.anim));
+    }
+
+    @Override
+    public SfAnimMachine sfAnim() {
+        return this.anim;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        SfAnimData.define(builder);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        this.anim.tick();
     }
 
     @Override
