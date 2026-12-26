@@ -1,0 +1,6 @@
+mod/libs/
+mod/build/
+mod/out/
+__pycache__/
+*.pyc
+.DS_Store
